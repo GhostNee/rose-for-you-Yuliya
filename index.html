@@ -3,50 +3,37 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Я люблю тебя</title>
+  <title>Для тебя, Юля</title>
   <style>
     html, body {
       margin: 0;
       width: 100%;
       height: 100%;
-      background: #060308;
+      background: #060206;
       overflow: hidden;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     }
     canvas { display: block; width: 100%; height: 100%; }
     .hint {
       position: fixed;
       left: 50%;
-      bottom: 20px;
+      bottom: 24px;
       transform: translateX(-50%);
-      color: rgba(255, 210, 232, 0.65);
-      font-size: 12px;
-      letter-spacing: 0.08em;
+      color: rgba(255, 185, 215, 0.45);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
       pointer-events: none;
       user-select: none;
       text-align: center;
+      text-shadow: 0 0 8px rgba(255, 60, 120, 0.3);
     }
   </style>
 </head>
 <body>
   <canvas id="c"></canvas>
-  <div class="hint">нажми, чтобы рассыпать / собрать</div>
+  <div class="hint">нажми, чтобы рассыпать / собрать розу</div>
   <script>
-    const PHRASES = [
-      "Я люблю тебя",
-      "I love you",
-      "Te amo",
-      "Je t'aime",
-      "Ti amo",
-      "Ich liebe dich",
-      "愛してる",
-      "사랑해",
-      "أحبك",
-      "Eu te amo",
-      "Seni seviyorum",
-      "मैं तुमसे प्यार करता हूँ"
-    ];
-
     const canvas = document.getElementById("c");
     const ctx = canvas.getContext("2d");
 
@@ -62,146 +49,155 @@
     resize();
     window.addEventListener("resize", resize);
 
-    // Меньше точек + разные глубины, чтобы фразы не слипались в кашу
+    // Генерация красивой детализированной 3D-розы
     const points = [];
-    const total = 96;
-    for (let i = 0; i < total; i++) {
-      const t = (i / total) * Math.PI * 2;
-      const hx = 16 * Math.pow(Math.sin(t), 3);
-      const hy = -(
-        13 * Math.cos(t) -
-        5 * Math.cos(2 * t) -
-        2 * Math.cos(3 * t) -
-        Math.cos(4 * t)
-      );
+    const uSteps = 90;
+    const vSteps = 30;
 
-      const layer = i % 3; // 0 = передний, 1 = средний, 2 = задний
-      const zScale = layer === 0 ? 0.35 : layer === 1 ? 0 : -0.35;
-      const shrink = layer === 1 ? 1 : 0.84;
+    for (let i = 0; i <= uSteps; i++) {
+      const theta = (i / uSteps) * Math.PI * 12;
+      for (let j = 0; j <= vSteps; j++) {
+        const v = j / vSteps;
 
-      points.push({
-        bx: (hx * shrink) / 16,
-        by: (hy * shrink) / 16,
-        bz: zScale,
-        layer,
+        // Форма бутона и лепестков розы
+        const r = 1.0 - 0.42 * Math.pow(1.0 - v, 2);
+        const petalShape = 0.23 * Math.sin(theta * 3.0) * Math.pow(v, 0.8);
+        const wave = 0.05 * Math.sin(theta * 6.0 + v * 5.0);
+
+        const rad = (r + petalShape + wave);
+        const angle = theta + 0.15 * Math.sin(v * Math.PI);
+
+        // Координаты лепестков
+        const x = rad * Math.sin(angle) * Math.sin(v * Math.PI * 0.72 + 0.28);
+        const y = -(v * 1.35 - 0.45) + 0.16 * Math.cos(theta * 2.0) * (1.0 - v);
+        const z = rad * Math.cos(angle) * Math.sin(v * Math.PI * 0.72 + 0.28);
+
+        points.push({
+          bx: x, by: y, bz: z,
+          vx: (Math.random() - 0.5) * 0.04,
+          vy: -Math.random() * 0.03 - 0.01,
+          vz: (Math.random() - 0.5) * 0.04,
+          px: 0, py: 0, pz: 0,
+          phase: Math.random() * Math.PI * 2,
+          isText: false,
+          char: "•"
+        });
+      }
+    }
+
+    // Текст прямо в розе: "для тебя Юля" (раздельно по буквам)
+    const labelText = "для тебя Юля";
+    const textPoints = [];
+    for (let k = 0; k < labelText.length; k++) {
+      const char = labelText[k];
+      if (char === " ") continue;
+      const angle = (k / labelText.length) * Math.PI * 2;
+      // Размещаем надпись у верха бутона по аккуратному кольцу-венцу
+      const tx = 0.38 * Math.sin(angle);
+      const ty = -0.68 + 0.04 * Math.sin(angle * 2);
+      const tz = 0.38 * Math.cos(angle);
+
+      textPoints.push({
+        bx: tx, by: ty, bz: tz,
         vx: (Math.random() - 0.5) * 0.04,
-        vy: -Math.random() * 0.025 - 0.008,
+        vy: -Math.random() * 0.03 - 0.01,
         vz: (Math.random() - 0.5) * 0.04,
         px: 0, py: 0, pz: 0,
-        phase: Math.random() * Math.PI * 2,
-        text: PHRASES[i % PHRASES.length]
+        phase: k * 0.5,
+        isText: true,
+        char: char,
+        index: k
       });
     }
+
+    // Соединяем лепестки и текст в один массив
+    const allPoints = [...points, ...textPoints];
 
     let dissolved = false;
     let mix = 0;
     window.addEventListener("pointerdown", () => { dissolved = !dissolved; });
 
-    let time = 0;
+    let t = 0;
     function frame() {
-      time += 0.016;
-      mix += ((dissolved ? 1 : 0) - mix) * 0.05;
+      t += 0.012;
+      mix += ((dissolved ? 1 : 0) - mix) * 0.045;
 
-      ctx.fillStyle = "rgba(6, 3, 8, 0.35)";
+      ctx.fillStyle = "rgba(6, 2, 6, 0.35)";
       ctx.fillRect(0, 0, w, h);
 
-      const pulse = 1 + Math.sin(time * 2.2) * 0.03;
-      const rotY = Math.sin(time * 0.45) * 0.35;
-      const scale = Math.min(w, h) * 0.35 * pulse;
+      const bloom = 0.75 + 0.25 * Math.min(1, t * 0.5);
+      const rotY = t * 0.4;
+      const rotX = -0.42 + Math.sin(t * 0.4) * 0.12;
+      const scale = Math.min(w, h) * 0.36 * bloom;
 
-      const cosY = Math.cos(rotY);
-      const sinY = Math.sin(rotY);
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
       const projected = [];
-      for (const p of points) {
-        let x = p.bx;
-        let y = p.by;
-        let z = p.bz;
+      for (const p of allPoints) {
+        let x = p.bx * bloom;
+        let y = p.by * bloom;
+        let z = p.bz * bloom;
 
         let x1 = x * cosY - z * sinY;
         let z1 = x * sinY + z * cosY;
+        let y2 = y * cosX - z1 * sinX;
+        let z2 = y * sinX + z1 * cosX;
 
         if (dissolved) {
-          p.px += p.vx + Math.sin(time * 2.0 + p.phase) * 0.006;
+          p.px += p.vx + Math.sin(t * 2 + p.phase) * 0.005;
           p.py += p.vy;
           p.pz += p.vz;
         } else {
-          p.px *= 0.9;
-          p.py *= 0.9;
-          p.pz *= 0.9;
+          p.px *= 0.92; p.py *= 0.92; p.pz *= 0.92;
         }
 
-        x1 += p.px * mix * 24;
-        y += p.py * mix * 24;
-        z1 += p.pz * mix * 24;
+        x1 += p.px * mix * 20;
+        y2 += p.py * mix * 20;
+        z2 += p.pz * mix * 20;
 
-        const fov = 3.4;
-        const depth = fov / (fov + z1);
+        const fov = 3.3;
+        const depth = fov / (fov + z2);
         const sx = w * 0.5 + x1 * scale * depth;
-        const sy = h * 0.48 + y * scale * depth;
-        const size = Math.max(9, Math.min(14, 11 * depth));
+        const sy = h * 0.52 + y2 * scale * depth;
 
-        ctx.font = `600 ${size.toFixed(1)}px ui-monospace, Menlo, "Noto Sans", sans-serif`;
-        const halfW = ctx.measureText(p.text).width * 0.5 + 8;
-        const halfH = size * 0.65 + 4;
-
-        projected.push({
-          sx, sy, z1, depth, size, halfW, halfH,
-          layer: p.layer,
-          text: p.text
-        });
+        const light = Math.max(0.2, Math.min(1, 0.58 + z2 * 0.45));
+        projected.push({ sx, sy, z2, depth, light, isText: p.isText, char: p.char, by: p.by });
       }
 
-      // Сортируем от дальних к ближним и разводим пересекающиеся подписи
-      projected.sort((a, b) => a.z1 - b.z1);
+      projected.sort((a, b) => a.z2 - b.z2);
 
-      const placed = [];
       for (const item of projected) {
-        let x = item.sx;
-        let y = item.sy;
+        const depthFactor = Math.max(0.2, Math.min(1.2, item.depth * 0.9));
+        const alpha = (1 - mix * 0.65) * depthFactor;
 
-        // В собранном состоянии мягко сдвигаем фразу, если она задевает уже отрисованную
-        if (mix < 0.35) {
-          for (let pass = 0; pass < 3; pass++) {
-            for (const other of placed) {
-              const dx = x - other.x;
-              const dy = y - other.y;
-              const overlapX = item.halfW + other.halfW - Math.abs(dx);
-              const overlapY = item.halfH + other.halfH - Math.abs(dy);
-              if (overlapX > 0 && overlapY > 0) {
-                if (overlapX < overlapY) {
-                  x += (dx >= 0 ? 1 : -1) * overlapX * 0.65;
-                } else {
-                  y += (dy >= 0 ? 1 : -1) * overlapY * 0.65;
-                }
-              }
-            }
-          }
+        if (item.isText) {
+          // Сияющая золотисто-розовая надпись внутри розы
+          const size = Math.max(14, Math.min(26, 19 * item.depth));
+          ctx.font = `bold ${size.toFixed(1)}px "Playfair Display", "Georgia", serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          // Тень и свечение текста
+          ctx.fillStyle = `rgba(255, 60, 110, ${alpha * 0.4})`;
+          ctx.fillText(item.char, item.sx + 1, item.sy + 1);
+
+          ctx.fillStyle = `rgba(255, 230, 240, ${alpha})`;
+          ctx.fillText(item.char, item.sx, item.sy);
+        } else {
+          // Точки-частицы лепестков розы
+          const size = Math.max(1.5, Math.min(5.5, 3.5 * item.depth));
+          // Градиент от тёмно-бордового снаружи до ярко-розового к центру
+          const petalPos = Math.abs(item.by + 0.3);
+          const r = Math.round(255 - petalPos * 50);
+          const g = Math.round(35 + item.light * 85);
+          const b = Math.round(75 + item.light * 65);
+
+          ctx.fillStyle = `rgba(${r},${g},${b},${(alpha * 0.85).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(item.sx, item.sy, size, 0, Math.PI * 2);
+          ctx.fill();
         }
-
-        // Отсекаем совсем сильные наложения на переднем плане, чтобы текст оставался чистым
-        const tooClose = placed.some(
-          (other) =>
-            Math.abs(x - other.x) < (item.halfW + other.halfW) * 0.72 &&
-            Math.abs(y - other.y) < (item.halfH + other.halfH) * 0.75
-        );
-        if (tooClose && mix < 0.25) continue;
-
-        placed.push({ x, y, halfW: item.halfW, halfH: item.halfH });
-
-        const light = Math.max(0.35, Math.min(1, 0.65 + item.z1 * 0.6));
-        const layerFade = item.layer === 2 ? 0.55 : item.layer === 1 ? 0.95 : 0.78;
-        const alpha = (1 - mix * 0.65) * layerFade * Math.max(0.25, Math.min(1, item.depth * 0.9));
-
-        const r = 255;
-        const g = Math.round(95 + light * 130);
-        const b = Math.round(150 + light * 95);
-
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.font = `600 ${item.size.toFixed(1)}px ui-monospace, Menlo, "Noto Sans", sans-serif`;
-        ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
-        ctx.fillText(item.text, x, y);
       }
 
       requestAnimationFrame(frame);
