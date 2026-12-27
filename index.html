@@ -1,111 +1,146 @@
 <!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Для тебя</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #060407;
+      overflow: hidden;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hint {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%);
+      color: rgba(255, 215, 232, 0.55);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div class="hint">нажми, чтобы рассыпать / собрать</div>
+  <script>
+    const PHRASE = "для Юли ";
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
 
-let w, h, dpr;
-function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 2);
-  w = canvas.clientWidth;
-  h = canvas.clientHeight;
-  canvas.width = w * dpr;
-  canvas.height = h * dpr;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-}
-resize();
-window.addEventListener("resize", resize);
+    let w, h, dpr;
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener("resize", resize);
 
-const points = [];
-const uSteps = 56;
-const vSteps = 26;
-for (let i = 0; i <= uSteps; i++) {
-  const theta = (i / uSteps) * Math.PI * 10;
-  for (let j = 0; j <= vSteps; j++) {
-    const v = j / vSteps;
-    const r = 1 - 0.45 * Math.pow(1 - v, 2);
-    const petal = 0.22 * Math.sin(theta * 3) * v;
-    const x = (r + petal) * Math.sin(theta) * Math.sin(v * Math.PI * 0.72 + 0.25);
-    const y = -(v * 1.35 - 0.55) + 0.18 * Math.cos(theta * 2) * (1 - v);
-    const z = (r + petal) * Math.cos(theta) * Math.sin(v * Math.PI * 0.72 + 0.25);
-    points.push({
-      bx: x, by: y, bz: z,
-      vx: (Math.random() - 0.5) * 0.03,
-      vy: -Math.random() * 0.02 - 0.005,
-      vz: (Math.random() - 0.5) * 0.03,
-      px: 0, py: 0, pz: 0,
-      phase: Math.random() * Math.PI * 2,
-      char: PHRASE[(i * 7 + j) % PHRASE.length]
-    });
-  }
-}
-
-let dissolved = false;
-let mix = 0;
-window.addEventListener("pointerdown", () => { dissolved = !dissolved; });
-
-let t = 0;
-function frame() {
-  t += 0.016;
-  mix += ((dissolved ? 1 : 0) - mix) * 0.04;
-
-  ctx.fillStyle = "rgba(6, 4, 7, 0.28)";
-  ctx.fillRect(0, 0, w, h);
-
-  const bloom = 0.72 + 0.28 * Math.min(1, t * 0.45);
-  const rotY = t * 0.45;
-  const rotX = -0.35 + Math.sin(t * 0.5) * 0.12;
-  const scale = Math.min(w, h) * 0.34 * bloom;
-
-  const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
-  const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
-
-  const projected = [];
-  for (const p of points) {
-    let x = p.bx * bloom;
-    let y = p.by * bloom;
-    let z = p.bz * bloom;
-
-    let x1 = x * cosY - z * sinY;
-    let z1 = x * sinY + z * cosY;
-    let y2 = y * cosX - z1 * sinX;
-    let z2 = y * sinX + z1 * cosX;
-
-    if (dissolved) {
-      p.px += p.vx + Math.sin(t * 2 + p.phase) * 0.004;
-      p.py += p.vy;
-      p.pz += p.vz;
-    } else {
-      p.px *= 0.92; p.py *= 0.92; p.pz *= 0.92;
+    const points = [];
+    const uSteps = 56;
+    const vSteps = 26;
+    for (let i = 0; i <= uSteps; i++) {
+      const theta = (i / uSteps) * Math.PI * 10;
+      for (let j = 0; j <= vSteps; j++) {
+        const v = j / vSteps;
+        const r = 1 - 0.45 * Math.pow(1 - v, 2);
+        const petal = 0.22 * Math.sin(theta * 3) * v;
+        const x = (r + petal) * Math.sin(theta) * Math.sin(v * Math.PI * 0.72 + 0.25);
+        const y = -(v * 1.35 - 0.55) + 0.18 * Math.cos(theta * 2) * (1 - v);
+        const z = (r + petal) * Math.cos(theta) * Math.sin(v * Math.PI * 0.72 + 0.25);
+        points.push({
+          bx: x, by: y, bz: z,
+          vx: (Math.random() - 0.5) * 0.03,
+          vy: -Math.random() * 0.02 - 0.005,
+          vz: (Math.random() - 0.5) * 0.03,
+          px: 0, py: 0, pz: 0,
+          phase: Math.random() * Math.PI * 2,
+          char: PHRASE[(i * 7 + j) % PHRASE.length]
+        });
+      }
     }
 
-    x1 += p.px * mix * 18;
-    y2 += p.py * mix * 18;
-    z2 += p.pz * mix * 18;
+    let dissolved = false;
+    let mix = 0;
+    window.addEventListener("pointerdown", () => { dissolved = !dissolved; });
 
-    const fov = 3.2;
-    const depth = fov / (fov + z2);
-    const sx = w * 0.5 + x1 * scale * depth;
-    const sy = h * 0.54 + y2 * scale * depth;
+    let t = 0;
+    function frame() {
+      t += 0.016;
+      mix += ((dissolved ? 1 : 0) - mix) * 0.04;
 
-    const light = Math.max(0.25, Math.min(1, 0.55 + z2 * 0.45));
-    projected.push({ sx, sy, z2, depth, light, char: p.char });
-  }
+      ctx.fillStyle = "rgba(6, 4, 7, 0.28)";
+      ctx.fillRect(0, 0, w, h);
 
-  projected.sort((a, b) => a.z2 - b.z2);
+      const bloom = 0.72 + 0.28 * Math.min(1, t * 0.45);
+      const rotY = t * 0.45;
+      const rotX = -0.35 + Math.sin(t * 0.5) * 0.12;
+      const scale = Math.min(w, h) * 0.34 * bloom;
 
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  for (const item of projected) {
-    const size = Math.max(9, Math.min(18, 12 * item.depth));
-    ctx.font = `600 ${size.toFixed(1)}px ui-monospace, Menlo, monospace`;
-    const alpha = (1 - mix * 0.65) * Math.max(0.2, Math.min(1, item.depth * 0.9));
-    const r = 255;
-    const g = Math.round(110 + item.light * 135);
-    const b = Math.round(165 + item.light * 85);
-    ctx.fillStyle =nsform(dpr, 0, 0, dpr, 0, 0);
-}
-resize();
-wi
-    ctx.fillText(item.char, item.sx, item.sy);
-  }
+      const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+      const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
 
-  requestAnimationFrame(frame);
-}
-frame();
+      const projected = [];
+      for (const p of points) {
+        let x = p.bx * bloom;
+        let y = p.by * bloom;
+        let z = p.bz * bloom;
+
+        let x1 = x * cosY - z * sinY;
+        let z1 = x * sinY + z * cosY;
+        let y2 = y * cosX - z1 * sinX;
+        let z2 = y * sinX + z1 * cosX;
+
+        if (dissolved) {
+          p.px += p.vx + Math.sin(t * 2 + p.phase) * 0.004;
+          p.py += p.vy;
+          p.pz += p.vz;
+        } else {
+          p.px *= 0.92; p.py *= 0.92; p.pz *= 0.92;
+        }
+
+        x1 += p.px * mix * 18;
+        y2 += p.py * mix * 18;
+        z2 += p.pz * mix * 18;
+
+        const fov = 3.2;
+        const depth = fov / (fov + z2);
+        const sx = w * 0.5 + x1 * scale * depth;
+        const sy = h * 0.54 + y2 * scale * depth;
+
+        const light = Math.max(0.25, Math.min(1, 0.55 + z2 * 0.45));
+        projected.push({ sx, sy, z2, depth, light, char: p.char });
+      }
+
+      projected.sort((a, b) => a.z2 - b.z2);
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      for (const item of projected) {
+        const size = Math.max(9, Math.min(18, 12 * item.depth));
+        ctx.font = `600 ${size.toFixed(1)}px ui-monospace, Menlo, monospace`;
+        const alpha = (1 - mix * 0.65) * Math.max(0.2, Math.min(1, item.depth * 0.9));
+        const r = 255;
+        const g = Math.round(110 + item.light * 135);
+        const b = Math.round(165 + item.light * 85);
+        ctx.fillStyle = `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+        ctx.fillText(item.char, item.sx, item.sy);
+      }
+
+      requestAnimationFrame(frame);
+    }
+    frame();
+  </script>
+</body>
+</html>
